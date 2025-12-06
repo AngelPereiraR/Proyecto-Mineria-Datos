@@ -1,0 +1,991 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- PAQUETES ESENCIALES ---
+\usepackage[spanish]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+
+% --- PAQUETES PARA ESTILO ---
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{longtable}
+
+% --- CONFIGURACIÓN DE COLORES Y ENLACES ---
+\definecolor{primaryblue}{RGB}{0, 83, 156}
+\definecolor{linkcolor}{RGB}{0, 102, 204}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{backcolour}{rgb}{0.65,0.65,0.65}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=primaryblue,
+    urlcolor=linkcolor,
+    pdftitle={Proyecto Minería de Datos - Telco Churn},
+    pdfauthor={Ángel Manuel Pereira Rodríguez}
+}
+
+% --- ESTILO DE TÍTULOS ---
+\titleformat{\section}
+  {\color{primaryblue}\normalfont\Large\bfseries}
+  {\thesection}{1em}{}
+  
+\titleformat{\subsection}
+  {\color{primaryblue}\normalfont\large\bfseries}
+  {\thesubsection}{1em}{}
+
+% --- ESTILO DE CÓDIGO (LISTINGS) ---
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegray},
+    keywordstyle=\color{primaryblue},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    frame=single,
+    rulecolor=\color{black!30}
+}
+\lstset{style=mystyle}
+
+% --- CABECERA Y PIE DE PÁGINA ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small\textcolor{gray}{Minería de Datos - Proyecto UD2}}
+\lhead{\small\textcolor{gray}{\today}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\textbf{Proyecto UD2 de Minería de Datos: \\ Optimización Estratégica mediante Power BI y PyCaret}}
+\author{Ángel Manuel Pereira Rodríguez}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\newpage
+
+\section{Fase 1: Comprensión del Negocio (Business Understanding)}
+
+La fase inaugural del estándar CRISP-DM exige una inmersión profunda en la problemática corporativa antes de iniciar el modelado técnico. El éxito de este proyecto depende de la alineación entre los objetivos estratégicos de la organización y la solución analítica propuesta.
+
+\subsection{Definición del Problema y Contexto Sectorial}
+El sector de las telecomunicaciones se caracteriza por una saturación del mercado y una competencia agresiva en precios. En este entorno, el coste de adquirir un nuevo cliente (\textit{Customer Acquisition Cost} - CAC) es significativamente superior, a menudo entre 5 y 25 veces, al coste de retener a un cliente existente. Por consiguiente, la fuga de clientes (\textit{churn}) no es solo una métrica operativa, sino una hemorragia financiera directa.
+
+La empresa objeto de este estudio enfrenta una tasa de abandono mensual que amenaza su sostenibilidad a largo plazo. El problema no radica únicamente en la pérdida de clientes, sino en la incapacidad actual de la organización para identificar \textbf{quiénes} están en riesgo y \textbf{por qué} deciden rescindir sus contratos. La analítica descriptiva tradicional ha demostrado ser insuficiente, requiriendo un enfoque predictivo y prescriptivo.
+
+\subsection{Objetivos Estratégicos del Proyecto}
+Para garantizar que el proyecto aporte valor real, se establecen los siguientes objetivos medibles y alineados con la visión corporativa:
+
+\begin{enumerate}
+    \item \textbf{Reducción de la Tasa de Abandono (Churn Rate):} El objetivo primario es reducir la tasa de \textit{churn} actual en un 10\% durante el próximo trimestre fiscal mediante la implementación de estrategias de retención focalizadas en los clientes identificados como 'alto riesgo'.
+    \item \textbf{Optimización del Valor de Vida del Cliente (CLTV):} Incrementar el CLTV promedio identificando segmentos de clientes leales mediante técnicas de clusterización para aplicar estrategias de \textit{upselling} y \textit{cross-selling}.
+    \item \textbf{Eficiencia en el Gasto de Retención:} Minimizar los falsos positivos en las campañas de retención. El modelo debe discriminar con precisión para asignar el presupuesto de marketing eficientemente, evitando incentivos a clientes que no tenían intención de abandonar la compañía.
+\end{enumerate}
+
+\subsection{Identificación de Indicadores Clave (KPIs)}
+El éxito del modelo no se evaluará únicamente por métricas estadísticas, sino por su impacto en los siguientes KPIs de negocio:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lp{7cm}p{5cm}@{}}
+\toprule
+\textbf{KPI} & \textbf{Definición} & \textbf{Impacto Esperado} \\ \midrule
+\textbf{Churn Rate} & $\frac{\text{Clientes Perdidos}}{\text{Clientes Totales}}$ & Disminución directa al intervenir preventivamente sobre los casos positivos predichos. \\ \addlinespace
+\textbf{Tasa de Retención} & $1 - \text{Churn Rate}$ & Aumento correlativo a la disminución del abandono. \\ \addlinespace
+\textbf{Coste por Retención} & $\frac{\text{Gasto Total Campañas}}{\text{Clientes Retenidos}}$ & Optimización al dirigir recursos solo a clientes con alta probabilidad de fuga. \\ \addlinespace
+\textbf{ROI} & $\frac{\text{Beneficio Neto} - \text{Coste Modelo}}{\text{Coste Modelo}}$ & Maximización a través de la segmentación precisa. \\ \bottomrule
+\end{tabular}
+\caption{Indicadores Clave de Desempeño (KPIs) del Proyecto}
+\label{tab:kpis}
+\end{table}
+
+\subsection{Justificación de la Solución Analítica}
+La analítica aporta valor al transformar la incertidumbre en probabilidad calculada. Al cuantificar el riesgo de abandono de cada cliente (\textit{scoring}), la empresa pasa de una postura reactiva (``¿Por qué se fue el cliente?'') a una proactiva (``¿Qué podemos hacer hoy para que el cliente se quede mañana?''). Esto permite transformar centros de costes en centros de beneficio mediante una retención inteligente.
+
+\newpage
+
+\section{Fase 2: Comprensión de los Datos (Data Understanding)}
+
+Esta fase se centra en la recolección inicial de datos, la descripción de los mismos y la exploración para identificar problemas de calidad y primeros hallazgos (insights).
+
+\subsection{Descripción del Dataset y Diccionario de Datos}
+El conjunto de datos utilizado (\textit{Telco Customer Churn}) contiene información histórica sobre 7,043 clientes. Cada fila representa un cliente único y cada columna un atributo o característica del mismo.
+
+A continuación, se describen las variables identificadas y sus tipos de datos tras la inspección inicial en Power BI:
+
+\begin{longtable}{@{}lllp{5.5cm}@{}}
+\toprule
+\textbf{Variable} & \textbf{Tipo Dato} & \textbf{Rol} & \textbf{Descripción} \\ \midrule
+\endfirsthead
+\toprule
+\textbf{Variable} & \textbf{Tipo Dato} & \textbf{Rol} & \textbf{Descripción} \\ \midrule
+\endhead
+\bottomrule
+\endfoot
+\texttt{customerID} & Texto & ID & Identificador único del cliente. No aporta valor predictivo. \\
+\texttt{gender} & Texto & Caract. & Género del cliente (Male/Female). \\
+\texttt{SeniorCitizen} & Numérico & Caract. & Indica si es jubilado (1) o no (0). \\
+\texttt{Partner} & Texto & Caract. & Si tiene pareja (Yes/No). \\
+\texttt{Dependents} & Texto & Caract. & Si tiene dependientes económicos (Yes/No). \\
+\texttt{tenure} & Entero & Caract. & Meses que el cliente ha permanecido en la compañía. \\
+\texttt{PhoneService} & Texto & Caract. & Si tiene servicio telefónico. \\
+\texttt{MultipleLines} & Texto & Caract. & Si tiene múltiples líneas. \\
+\texttt{InternetService} & Texto & Caract. & Tipo de proveedor (DSL, Fibra óptica, No). \\
+\texttt{OnlineSecurity} & Texto & Caract. & Si tiene seguridad online. \\
+\texttt{OnlineBackup} & Texto & Caract. & Si tiene copias de seguridad. \\
+\texttt{DeviceProtection} & Texto & Caract. & Si tiene protección de dispositivo. \\
+\texttt{TechSupport} & Texto & Caract. & Si tiene soporte técnico. \\
+\texttt{StreamingTV} & Texto & Caract. & Si tiene TV por streaming. \\
+\texttt{StreamingMovies} & Texto & Caract. & Si tiene películas por streaming. \\
+\texttt{Contract} & Texto & Caract. & Tipo de contrato (Mes a mes, 1 año, 2 años). \\
+\texttt{PaperlessBilling} & Texto & Caract. & Si tiene facturación electrónica. \\
+\texttt{PaymentMethod} & Texto & Caract. & Método de pago (Cheque electrónico, tarjeta, etc.). \\
+\texttt{MonthlyCharges} & Decimal & Caract. & Importe cobrado al cliente mensualmente. \\
+\texttt{TotalCharges} & Decimal & Caract. & Importe total cobrado al cliente. \\
+\texttt{Churn} & Texto & \textbf{Target} & Si el cliente abandonó la compañía (Yes/No). \\
+\bottomrule
+\caption{Diccionario de Datos del Dataset Telco Churn}
+\label{tab:diccionario}
+\end{longtable}
+
+\subsection{Análisis de Calidad de los Datos}
+Durante el proceso de perfilado de datos (Data Profiling) en Power BI, se evaluó la integridad y consistencia del dataset:
+
+\begin{itemize}
+    \item \textbf{Duplicados:} No se encontraron registros duplicados basándose en el \texttt{customerID}.
+    \item \textbf{Valores Nulos (Missing Values):} Se detectó una inconsistencia en la variable \texttt{TotalCharges}.
+    \begin{itemize}
+        \item \textbf{Hallazgo:} Existen \textbf{11 registros} con valores nulos (vacíos) en la columna \texttt{TotalCharges}. Esto representa aproximadamente el 0.15\% de los datos.
+        \item \textbf{Análisis de Causa:} Al cruzar estos registros con la variable \texttt{tenure} (permanencia), se observó que todos estos clientes tienen un \texttt{tenure} de 0.
+        \item \textbf{Interpretación:} Estos nulos corresponden a clientes nuevos que acaban de firmar el contrato pero aún no han completado su primer mes de facturación, por lo que su cargo total acumulado es técnicamente 0 (o inexistente).
+        \item \textbf{Acción Propuesta para Fase 3:} No se eliminarán estos registros para no perder información. Se procederá a imputar estos valores nulos con \texttt{0} durante la fase de preparación de datos.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Carga del Dataset y Configuración Previa}
+
+En esta subsección se describe el proceso de carga del dataset obtenido de Kaggle y la configuración previa de los datos realizada en Power BI y PyCaret para preparar el análisis.
+
+\subsubsection{Carga del CSV de Kaggle}
+
+El dataset ``Telco Customer Churn'' fue descargado desde la plataforma \href{https://www.kaggle.com/datasets/blastchar/telco-customer-churn}{Kaggle}. Este conjunto de datos contiene información histórica sobre clientes de una compañía de telecomunicaciones. La carga inicial se realizó importando el archivo CSV \texttt{WA\_Fn-UseC\_-Telco-Customer-Churn.csv} en Power BI, donde se configuraron las columnas y tipos de datos adecuados.
+
+A continuación, se muestran las imágenes correspondientes a la configuración de Power BI para su integración con PyCaret:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Configuracion-01.png}
+    \caption{Configuración 1}
+    \label{fig:config1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Configuracion-02.png}
+    \caption{Configuración 2}
+    \label{fig:config2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Configuracion-03.png}
+    \caption{Configuración 3}
+    \label{fig:config3}
+\end{figure}
+
+\subsubsection{Imágenes del Dataset}
+
+Las siguientes imágenes muestran diferentes vistas y análisis preliminares del dataset, incluyendo distribuciones de variables, estadísticas descriptivas y primeras visualizaciones mediante Power Query:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-01.png}
+    \caption{Dataset 1}
+    \label{fig:dataset1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-02.png}
+    \caption{Dataset 2}
+    \label{fig:dataset2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-03.png}
+    \caption{Dataset 3}
+    \label{fig:dataset3}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-04.png}
+    \caption{Dataset 4}
+    \label{fig:dataset4}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-05.png}
+    \caption{Dataset 5}
+    \label{fig:dataset5}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-06.png}
+    \caption{Dataset 6}
+    \label{fig:dataset6}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\textwidth]{../Dataset-07.png}
+    \caption{Dataset 7}
+    \label{fig:dataset7}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-08.png}
+    \caption{Dataset 8}
+    \label{fig:dataset8}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-09.png}
+    \caption{Dataset 9}
+    \label{fig:dataset9}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-10.png}
+    \caption{Dataset 10}
+    \label{fig:dataset10}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Dataset-11.png}
+    \caption{Dataset 11}
+    \label{fig:dataset11}
+\end{figure}
+
+\subsection{Análisis Exploratorio de Datos (EDA) en Power BI}
+Se ha diseñado un cuadro de mando exploratorio en Power BI para identificar los factores correlacionados con la fuga de clientes. El análisis visual revela patrones críticos de comportamiento.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../dashboard_eda.png}
+    \caption{Dashboard de Análisis Exploratorio de Datos (EDA) generado en Power BI}
+    \label{fig:eda_dashboard}
+\end{figure}
+
+\subsubsection{Análisis de la Variable Objetivo (Churn)}
+Como se observa en el gráfico de anillos del dashboard (Figura \ref{fig:eda_dashboard}), la tasa de abandono global es del \textbf{26.54\%} (1,869 clientes), frente a un 73.46\% de retención. Este desbalanceo de clases establece la línea base para el modelo predictivo: cualquier modelo debe superar el 73.5\% de precisión para aportar valor sobre una predicción ingenua (``todos se quedan'').
+
+\subsubsection{Análisis Univariante: El Perfil del Cliente}
+\begin{itemize}
+    \item \textbf{Antigüedad (Tenure):} El histograma de ``Recuento de Clientes por Meses de permanencia'' muestra una distribución bimodal. Existe una concentración crítica de clientes nuevos (0-5 meses) con alto riesgo de abandono, y otro grupo significativo de clientes leales con más de 70 meses de antigüedad.
+    \item \textbf{Cargos Mensuales:} La distribución de cargos muestra que muchos clientes se encuentran en rangos de pago bajos, pero existe una larga cola de clientes de alto valor.
+\end{itemize}
+
+\subsubsection{Análisis Bivariante: Factores Determinantes del Abandono}
+El análisis cruzado de variables categóricas (sección ``¿Por Qué?'' del dashboard) revela los siguientes \textit{insights} de negocio:
+
+\begin{enumerate}
+    \item \textbf{Impacto del Tipo de Contrato:} Existe una correlación fortísima entre el contrato mensual y el abandono. El gráfico de barras ``\% Abandono por Tipo contrato'' evidencia que los clientes con contrato \textit{Month-to-month} tienen una tasa de fuga dramáticamente superior (zona azul oscura predominante) comparada con los contratos de uno o dos años, donde el abandono es marginal.
+    \item \textbf{Tecnología de Internet:} Los usuarios de \textit{Fiber optic} presentan tasas de abandono visiblemente mayores que los usuarios de DSL o sin internet. Esto podría sugerir problemas de satisfacción con el precio o la calidad técnica de la fibra óptica.
+    \item \textbf{Método de Pago:} El método \textit{Electronic check} destaca como el medio de pago con mayor proporción de clientes fugados, superando ampliamente a los pagos automáticos (tarjeta de crédito o transferencia bancaria).
+\end{enumerate}
+
+\textbf{Conclusión de la Fase 2:}
+Los datos confirman que variables como \texttt{Contract}, \texttt{Tenure} y \texttt{InternetService} son discriminantes clave. La estrategia de modelado en la cuarta fase deberá priorizar estas características para predecir eficazmente el riesgo de \textit{churn}.
+
+\newpage
+
+\section{Fase 3: Preparación de los Datos (Data Preparation)}
+
+Esta fase es crítica para el éxito del modelado. Siguiendo las mejores prácticas de ingeniería de datos, se ha implementado una arquitectura no destructiva dentro de Power BI para asegurar la calidad y la trazabilidad de los cambios.
+
+\subsection{Arquitectura de Datos: Estrategia Raw vs Silver}
+Para garantizar que siempre se disponga de los datos originales intactos para auditoría, no se realizaron transformaciones sobre la consulta principal. En su lugar, se utilizó la funcionalidad de \textbf{``Referencia''} de Power Query.
+
+\begin{enumerate}
+    \item \textbf{Capa Raw (\texttt{Telco-Customer-Churn}):} Se mantiene conectada al origen sin alteraciones.
+    \item \textbf{Capa Silver (\texttt{Telco-Customer-Procesado}):} Se creó como una referencia dependiente de la primera. Todas las limpiezas se aplican aquí.
+\end{enumerate}
+
+Las siguientes capturas documentan el proceso de creación de esta arquitectura:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Tratamiento-01.png}
+    \caption{Creación de la Referencia a partir de los datos originales}
+    \label{fig:tratamiento1}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Tratamiento-02.png}
+    \caption{Renombrado de la nueva consulta para diferenciar el entorno de trabajo}
+    \label{fig:tratamiento2}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.4\textwidth]{../Tratamiento-03.png}
+    \caption{Estructura final de consultas: Original (Raw) y Procesada (Silver)}
+    \label{fig:tratamiento3}
+\end{figure}
+
+\subsection{Limpieza y Transformación (ETL)}
+El análisis de calidad de la Fase 2 detectó inconsistencias en la variable \texttt{TotalCharges}. Se procedió a su corrección en la tabla procesada.
+
+\subsubsection{Imputación de Valores Nulos}
+Al intentar convertir la columna \texttt{TotalCharges} a tipo decimal, Power BI identificó errores en 11 filas vacías. Se procedió a imputar estos valores con \textbf{0} utilizando la función ``Reemplazar errores''.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\textwidth]{../Tratamiento-04.png}
+    \caption{Selección de la opción Reemplazar errores en la columna TotalCharges}
+    \label{fig:tratamiento4}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Tratamiento-05.png}
+    \caption{Imputación de los valores nulos por 0}
+    \label{fig:tratamiento5}
+\end{figure}
+
+Una vez aplicadas las transformaciones, se procedió a cargar los datos al modelo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../Tratamiento-06.png}
+    \caption{Aplicación de cambios al modelo de datos}
+    \label{fig:tratamiento6}
+\end{figure}
+
+\subsection{Validación Avanzada con Python}
+Para auditar la calidad de los datos procesados, se habilitó el motor de scripting de Python dentro de Power BI. Esto permite generar visualizaciones estadísticas avanzadas que validan la distribución de los datos antes del modelado.
+
+\subsubsection{Configuración del Entorno}
+Se creó una página específica en el informe para el tratamiento de datos y se habilitaron los objetos visuales de script.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Tratamiento-07.png}
+    \caption{Creación de una nueva página}
+    \label{fig:tratamiento7}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Tratamiento-08.png}
+    \caption{Título de la nueva sección del informe}
+    \label{fig:tratamiento8}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\textwidth]{../Tratamiento-09.png}
+    \caption{Selección del objeto visual de Python (Py)}
+    \label{fig:tratamiento9}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Tratamiento-10.png}
+    \caption{Habilitación de permisos para ejecución de scripts}
+    \label{fig:tratamiento10}
+\end{figure}
+
+\subsubsection{Selección de Variables para Scripts}
+Para evitar la agregación automática de Power BI y perder filas duplicadas en los gráficos de Python, se seleccionaron las variables de interés junto con el identificador único `customerID`.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\textwidth]{../Tratamiento-11.png}
+    \caption{Selección de campos incluyendo customerID para evitar agrupación}
+    \label{fig:tratamiento11}
+\end{figure}
+
+\subsubsection{Auditoría Visual: Scripts Generados}
+A continuación, se presentan los scripts de Python desarrollados para validar la calidad del dato:
+
+\textbf{1. Validación de Imputación (Histograma Apilado):}
+Este script genera un histograma que diferencia visualmente los valores imputados (0) de los valores reales mediante un código de colores forzado.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Tratamiento-12.png}
+    \caption{Código Python para Histograma Apilado con orden controlado}
+    \label{fig:code_hist}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Tratamiento-14.png}
+    \caption{Resultado: Histograma validando la imputación en la base (rojo)}
+    \label{fig:res_hist}
+\end{figure}
+
+\textbf{2. Matriz de Correlación:}
+Script para verificar las relaciones lineales entre las variables numéricas procesadas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Tratamiento-15.png}
+    \caption{Código Python para generar la Matriz de Correlación}
+    \label{fig:code_corr}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Tratamiento-16.png}
+    \caption{Resultado: Matriz de calor triangular}
+    \label{fig:res_corr}
+\end{figure}
+
+\textbf{3. Detección de Outliers (Boxplots):}
+Script para visualizar la distribución y valores atípicos de las tres variables numéricas principales.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Tratamiento-17.png}
+    \caption{Código Python para generación de múltiples Boxplots}
+    \label{fig:code_box}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Tratamiento-18.png}
+    \caption{Resultado: Diagramas de caja para Antigüedad y Cargos}
+    \label{fig:res_box}
+\end{figure}
+
+\textbf{4. Análisis Multivariante (Pair Plot):}
+Script para explorar la capacidad de separación de clases (Churn vs No Churn) cruzando todas las variables.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Tratamiento-19.png}
+    \caption{Código Python para Pair Plot con ajuste de márgenes}
+    \label{fig:code_pair}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Tratamiento-20.png}
+    \caption{Resultado: Gráfico de Pares mostrando distribuciones por clase}
+    \label{fig:res_pair}
+\end{figure}
+
+\subsubsection{Dashboard Final de Calidad de Datos}
+La integración de todos los scripts anteriores da como resultado un panel de control técnico que certifica la idoneidad del dataset para el modelado.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{../dashboard-tratamiento.png}
+    \caption{Dashboard Final de Tratamiento de Datos y Auditoría con Python}
+    \label{fig:dashboard_python}
+\end{figure}
+
+\subsection{Resultados y Conclusiones de la Preparación de Datos}
+
+Tras la ejecución de la arquitectura ETL en Power Query y la validación visual mediante scripts de Python, se han obtenido los siguientes resultados definitivos sobre la calidad del dataset \texttt{Telco-Customer-Procesado}:
+
+\subsubsection{Efectividad de la Imputación}
+El histograma apilado (Figura \ref{fig:res_hist}) valida que la estrategia de imputación ha sido exitosa y no intrusiva:
+\begin{itemize}
+    \item Se han recuperado \textbf{11 registros} de clientes nuevos que, de otro modo, habrían sido eliminados.
+    \item La visualización confirma que estos valores se sitúan exactamente en el 0 del eje X (base roja), diferenciándose claramente de los clientes con facturación real baja.
+    \item \textbf{Conclusión:} Se ha evitado el \textit{sesgo de supervivencia} al incluir a los nuevos clientes en el dataset de entrenamiento.
+\end{itemize}
+
+\subsubsection{Integridad Estadística y Outliers}
+El análisis de distribución mediante diagramas de caja (Figura \ref{fig:res_box}) revela:
+\begin{itemize}
+    \item \textbf{Ausencia de Outliers Patológicos:} Las variables \texttt{tenure}, \texttt{MonthlyCharges} y \texttt{TotalCharges} no presentan valores atípicos extremos que requieran truncamiento (winsorización).
+    \item \textbf{Escalas Coherentes:} Los rangos de valores son consistentes con la lógica de negocio (ej. no hay antigüedades negativas ni cargos desorbitados).
+\end{itemize}
+
+\subsubsection{Relaciones Multivariantes y Predictibilidad}
+La matriz de correlación (Figura \ref{fig:res_corr}) y el gráfico de pares (Figura \ref{fig:res_pair}) proporcionan \textit{insights} clave para la fase de modelado:
+\begin{enumerate}
+    \item \textbf{Multicolinealidad Detectada:} Existe una correlación muy alta ($0.82$) entre \texttt{tenure} y \texttt{TotalCharges}. 
+    \begin{itemize}
+        \item \textit{Implicación:} Algunos algoritmos lineales podrían sufrir inestabilidad. Se deberá configurar PyCaret con \texttt{remove\_multicollinearity = True} o confiar en modelos basados en árboles (Random Forest, XGBoost) que gestionan esto nativamente.
+    \end{itemize}
+    \item \textbf{Separabilidad de Clases:} El \textit{Pair Plot} muestra que, aunque no existe una única variable que separe linealmente a los clientes que abandonan (\textit{Churn=Yes}) de los que no, la combinación de \texttt{tenure} bajo y \texttt{MonthlyCharges} alto crea una zona de densidad clara de abandono.
+\end{enumerate}
+
+\textbf{Conclusión Final de la Fase 3:}
+El dataset ha pasado de un estado ``Raw'' con problemas de calidad a un estado ``Silver'' validado. La estructura de datos es robusta, sin nulos y con trazabilidad garantizada mediante el \texttt{customerID}, encontrándose lista para la ingesta por los algoritmos de aprendizaje automático en la Fase 4.
+
+\newpage
+
+\section{Fase 4: Modelización (Modeling)}
+
+En esta fase se construyen y evalúan los modelos de Machine Learning. Se ha dividido el proceso en dos flujos de trabajo diferenciados dentro de Power BI: una rama supervisada para predecir el abandono (\textit{Clasificación}) y una rama no supervisada para segmentar clientes (\textit{Clusterización}).
+
+\subsection{Modelado Predictivo: Clasificación Supervisada}
+
+El objetivo es entrenar un modelo capaz de predecir la probabilidad de que un cliente abandone la compañía (\texttt{Churn = Yes}). Para ello, se utilizó la librería \textbf{PyCaret} integrada en el motor de transformación de Power BI.
+
+\subsubsection{Configuración de la Arquitectura en Power Query}
+Para aislar el proceso de modelado y no afectar el rendimiento del reporte general, se generó una nueva consulta referenciada denominada \texttt{Modelo\_Clasificacion\_Metricas}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../Clasificacion-01.png}
+    \caption{Creación de la consulta de referencia para el modelado}
+    \label{fig:clasif_01}
+\end{figure}
+
+Desde la pestaña de transformación, se accedió a la ejecución de scripts para inyectar el código de entrenamiento.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{../Clasificacion-02.png}
+    \caption{Menú de transformación para ejecutar scripts de Python}
+    \label{fig:clasif_02}
+\end{figure}
+
+\subsubsection{Implementación del Experimento AutoML}
+Se implementó un script de Python utilizando la función \texttt{compare\_models()} de PyCaret. Este proceso entrena múltiples algoritmos simultáneamente, aplicando validación cruzada y balanceo de clases (SMOTE).
+
+A continuación, se muestra el código utilizado para la configuración y comparación de modelos:
+
+\begin{lstlisting}[language=Python]
+#dataset = pandas.DataFrame(...)
+
+import pandas as pd
+from pycaret.classification import *
+
+# 1. Configuracion del entorno (Setup)
+# Forzamos tipos numericos si es necesario y definimos la variable objetivo
+# session_id asegura que los resultados sean reproducibles
+clf1 = setup(data=dataset, 
+             target='Churn', 
+             session_id=123, 
+             ignore_features=['customerID'], # Importante para no 'memorizar' IDs
+             normalize=True,
+             fix_imbalance=True, # Aplica SMOTE para balancear las clases
+             verbose=False,
+             html=False) 
+
+# 2. Comparar modelos
+# n_select=5 guarda los 5 mejores. 
+# sort='AUC' es la metrica recomendada para Churn (clases desbalanceadas)
+top5_models = compare_models(n_select=5, sort='AUC', verbose=False)
+
+# 3. Obtener la tabla de resultados
+# pull() extrae el dataframe que PyCaret muestra habitualmente en consola
+results_df = pull()
+
+# 4. Salida para Power BI
+# Power BI tomara el ultimo dataframe activo o modificado.
+# Convertimos el indice (nombres de modelos) en una columna visible
+results_df['Modelo'] = results_df.index
+results_df = results_df.reset_index(drop=True)
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Clasificacion-03.png}
+    \caption{Script de configuración (setup) y comparación de modelos}
+    \label{fig:clasif_03}
+\end{figure}
+
+Durante el proceso, es posible que sea necesario forzar la actualización de la vista previa o exportar resultados intermedios para verificar la ejecución.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Clasificacion-04.png}
+    \caption{Opciones de actualización y gestión de la consulta}
+    \label{fig:clasif_04}
+\end{figure}
+
+\subsubsection{Gestión de Permisos y Privacidad}
+Uno de los retos principales al integrar Python en Power BI es la barrera de privacidad (\textit{Data Privacy Firewall}). Para permitir que el script acceda a los datos y escriba resultados, fue necesario ajustar la configuración global.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../Clasificacion-05.png}
+    \caption{Acceso al menú de Opciones y Configuración}
+    \label{fig:clasif_05}
+\end{figure}
+
+Se habilitó la opción para ignorar los niveles de privacidad en el archivo actual, permitiendo la interacción fluida entre las consultas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Clasificacion-06.png}
+    \caption{Configuración de niveles de privacidad para ejecución de scripts}
+    \label{fig:clasif_06}
+\end{figure}
+
+Una vez configurado, se aplicaron los cambios pendientes en el modelo de datos.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Clasificacion-07.png}
+    \caption{Aplicación de cambios en las consultas}
+    \label{fig:clasif_07}
+\end{figure}
+
+\subsubsection{Resultados de la Comparación de Modelos}
+El script devuelve un objeto de datos comprimido que contiene la tabla de resultados generada por PyCaret.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Clasificacion-08.png}
+    \caption{Objeto 'Table' devuelto por el script de Python}
+    \label{fig:clasif_08}
+\end{figure}
+
+Al expandir este objeto, obtenemos el \textit{Leaderboard} oficial con las métricas de rendimiento de todos los modelos entrenados.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{../Clasificacion-09.png}
+    \caption{Ranking de algoritmos ordenados por AUC (Área Bajo la Curva)}
+    \label{fig:clasif_09}
+\end{figure}
+
+\textbf{Selección del Ganador:}
+Se seleccionó el \textbf{Gradient Boosting Classifier (GBC)} como el modelo óptimo, al presentar el mayor AUC (0.8474) y un Accuracy equilibrado (0.7957), superando a otros ensamblados como AdaBoost.
+
+\subsubsection{Análisis Visual de Importancia (Feature Importance)}
+Se creó una nueva página en el informe para visualizar la importancia de las variables del modelo seleccionado.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Clasificacion-10.png}
+    \caption{Creación de una nueva página para mostrar la modulación mediante Clasificación}
+    \label{fig:clasif_10}
+\end{figure}
+
+Se desarrolló un script específico para extraer la importancia de las variables (\textit{feature importance}) del modelo GBC y graficarla utilizando \texttt{seaborn}, ajustando los márgenes para asegurar la legibilidad de las etiquetas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../Clasificacion-11.png}
+    \caption{Código Python para el gráfico de Importancia de Variables}
+    \label{fig:clasif_11}
+\end{figure}
+
+\textbf{Variables Determinantes:}
+El gráfico resultante muestra claramente qué factores impulsan el abandono.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Clasificacion-12.png}
+    \caption{Variables con mayor peso en la predicción del Churn}
+    \label{fig:clasif_12}
+\end{figure}
+
+El tipo de contrato mensual (\textit{Month-to-month}) es el predictor más fuerte, seguido por el método de pago electrónico y la ausencia de servicios de seguridad online.
+
+\subsubsection{Dashboard Final de Clasificación}
+Como resultado final de esta etapa, se presenta la página de resumen del modelado supervisado en el informe.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{../Clasificacion-13.png}
+    \caption{Página final de Modelado: Clasificación en Power BI}
+    \label{fig:clasif_13}
+\end{figure}
+
+\subsection{Modelado No Supervisado: Clusterización de Clientes}
+
+Complementando la predicción de abandono, se ha desarrollado un modelo de segmentación no supervisada para identificar grupos naturales de comportamiento entre los clientes. El objetivo es perfilar la base de datos para diseñar estrategias de marketing diferenciadas.
+
+\subsubsection{Arquitectura de Segmentación en Power Query}
+Siguiendo la metodología de capas, se creó una segunda referencia independiente a partir de los datos procesados, denominada \texttt{Modelo\_Clusterizacion\_Resultados}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.4\textwidth]{../Clusterizacion-01.png}
+    \caption{Generación de la consulta de referencia para el flujo no supervisado}
+    \label{fig:clust_01}
+\end{figure}
+
+Se ejecutó un script de Python utilizando el módulo \texttt{pycaret.clustering}. A diferencia de la clasificación, aquí se eliminó la variable objetivo \texttt{Churn} del entrenamiento para que la agrupación fuera ``ciega'' y basada puramente en patrones de comportamiento.
+
+A continuación, se muestra el código utilizado para la configuración y creación del modelo de clusterización:
+
+\begin{lstlisting}[language=Python]
+# dataset = pandas.DataFrame(...)
+
+import pandas as pd
+from pycaret.clustering import *
+
+# 1. Configuracion del entorno (No supervisado)
+# Normalizamos para que la antiguedad (0-72) y los cargos (0-8000) tengan el mismo peso
+# Ignoramos 'Churn' porque el clustering no debe saber quien se fue, debe encontrar patrones ciegos.
+clu1 = setup(data=dataset, 
+             ignore_features=['customerID', 'Churn'], 
+             normalize=True,
+             session_id=123,
+             verbose=False,
+             html=False)
+
+# 2. Crear el modelo K-Means
+kmeans = create_model('kmeans', num_clusters=4)
+
+# 3. Asignar las etiquetas al dataset
+results_df = assign_model(kmeans)
+\end{lstlisting}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Clusterizacion-02.png}
+    \caption{Configuración del script de K-Means (k=4) y normalización de datos}
+    \label{fig:clust_02}
+\end{figure}
+
+\subsubsection{Obtención de Etiquetas (Labels)}
+El resultado de la ejecución devuelve el dataset original enriquecido con una nueva columna predictiva.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Clusterizacion-03.png}
+    \caption{Objeto de datos devuelto por el motor de clustering}
+    \label{fig:clust_03}
+\end{figure}
+
+Al expandir la tabla, se verifica la incorporación de la variable \textbf{Cluster}, que asigna a cada cliente una etiqueta (Cluster 0, 1, 2, 3) según su similitud matemática.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\textwidth]{../Clusterizacion-04.png}
+    \caption{Columna de asignación de Clúster generada por el modelo}
+    \label{fig:clust_04}
+\end{figure}
+
+La consulta final queda estructurada y cargada en el modelo de datos bajo el nombre identificativo de la fase.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\textwidth]{../Clusterizacion-05.png}
+    \caption{Creación de página para visualización avanzada de segmentos de Clusterización}
+    \label{fig:clust_05}
+\end{figure}
+
+\subsubsection{Visualización Avanzada de Segmentos}
+Para interpretar el significado comercial de cada grupo, se desarrollaron visualizaciones personalizadas en Python dentro del informe de Power BI.
+
+\textbf{A. Análisis de Distribución 2D (Antigüedad vs Gasto):}
+Este gráfico permite observar la dispersión de los clientes en función de las dos variables financieras y temporales más críticas.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Clusterizacion-06.png}
+    \caption{Código para el Scatter Plot 2D con segmentación por color}
+    \label{fig:clust_06}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Clusterizacion-07.png}
+    \caption{Mapa de Clientes: Segmentación clara por nivel de gasto y fidelidad}
+    \label{fig:clust_07}
+\end{figure}
+
+\textbf{B. Análisis Espacial 3D:}
+Para incorporar la variable de facturación total (\texttt{TotalCharges}) y detectar patrones complejos, se implementó una visualización tridimensional.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Clusterizacion-08.png}
+    \caption{Código Python para la proyección en 3 dimensiones}
+    \label{fig:clust_08}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Clusterizacion-09.png}
+    \caption{Visualización 3D de los cuatro clústeres identificados}
+    \label{fig:clust_09}
+\end{figure}
+
+\textbf{C. Perfilado Estadístico (Boxplots):}
+Para definir con precisión las reglas de negocio de cada segmento, se utilizaron diagramas de caja que muestran la mediana y dispersión de cada grupo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../Clusterizacion-10.png}
+    \caption{Script para la generación de Boxplots comparativos por clúster}
+    \label{fig:clust_10}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../Clusterizacion-11.png}
+    \caption{Resultados de distribución: Perfiles claros de antigüedad y gasto}
+    \label{fig:clust_11}
+\end{figure}
+
+\subsubsection{Dashboard Final y Conclusiones}
+La integración de todos los elementos visuales conforma un cuadro de mando que permite a la dirección entender la estructura de su cartera de clientes de un vistazo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\textwidth]{../Clusterizacion-12.png}
+    \caption{Dashboard Final de Segmentación de Clientes (K-Means)}
+    \label{fig:clust_dashboard}
+\end{figure}
+
+\textbf{Interpretación de los Perfiles (Insights):}
+Basándonos en los diagramas de caja (Fig. \ref{fig:clust_11}) y la dispersión, se han identificado los siguientes arquetipos:
+
+\begin{itemize}
+    \item \textbf{Cluster 0 - ``Básicos'':} Clientes de gasto bajo y antigüedad media. Probablemente usuarios de servicios esenciales (solo línea o internet básico).
+    \item \textbf{Cluster 1 - ``En Desarrollo'':} Clientes recientes con gasto medio, con potencial de crecimiento mediante \textit{upselling}.
+    \item \textbf{Cluster 2 - ``Los VIPs'':} Clientes con la mayor antigüedad (mediana $\approx$ 65 meses) y el mayor gasto mensual. Son la base de ingresos recurrentes de la compañía y requieren estrategias de fidelización premium.
+    \item \textbf{Cluster 3 - ``Nuevos de Alto Valor'':} Clientes muy recientes pero con facturas elevadas. Representan un alto riesgo de fuga pero también un alto margen potencial.
+\end{itemize}
+
+\newpage
+
+\section{Fase 5: Evaluación (Evaluation)}
+
+En esta fase, el enfoque se desplaza de la precisión matemática a la viabilidad comercial. Se evalúa el modelo no solo por sus métricas de error, sino por su capacidad para resolver el problema de negocio planteado en la Fase 1: reducir la fuga de clientes de manera rentable.
+
+\subsection{Evaluación Técnica del Modelo}
+Tras la comparación exhaustiva realizada con PyCaret, se seleccionó el \textbf{Gradient Boosting Classifier (GBC)} como la solución óptima. La justificación técnica para su despliegue es la siguiente:
+
+\begin{itemize}
+    \item \textbf{Capacidad de Discriminación (AUC = 0.8474):} El modelo tiene un 84.7\% de probabilidad de distinguir correctamente entre un cliente que se va y uno que se queda. En un contexto de retención, esta métrica es superior al \textit{Accuracy} (79.57\%), ya que permite a la empresa ordenar a los clientes por riesgo (``Rank Ordering'') y priorizar las llamadas a los casos más críticos.
+    \item \textbf{Equilibrio Precisión/Recuperación:} El modelo logra identificar a la mayoría de los fugados sin generar una cantidad excesiva de falsas alarmas (Falsos Positivos), lo que optimiza el coste de las campañas de marketing.
+\end{itemize}
+
+\subsection{Evaluación del Impacto Potencial en el Negocio}
+Basándonos en la tabla de \textit{Feature Importance} (Figura \ref{fig:feature_importance}) obtenida en la fase anterior, hemos identificado los ``palancas'' de acción. A continuación, se infieren hipótesis de impacto empresarial para las variables más influyentes.
+
+\subsubsection{Variable Crítica 1: Tipo de Contrato (\texttt{Contract})}
+\textit{Hallazgo:} Los clientes con contrato ``Month-to-month'' son los que más abandonan (Importancia: 0.345).
+
+\textbf{Hipótesis de Negocio:}
+``Si la empresa lograra migrar al \textbf{20\%} de los clientes de contrato mensual hacia contratos anuales o bianuales mediante incentivos, el modelo sugiere que la probabilidad de abandono de este segmento caería drásticamente, reduciendo el \textit{Churn Rate} global estimado en un 4-5\%.''
+
+\textbf{Acción Propuesta:} Diseñar una campaña de ``Fidelidad x Estabilidad'', ofreciendo un mes gratis o descuento en tarifa a cambio de firmar una permanencia de 1 año.
+
+\subsubsection{Variable Crítica 2: Servicios de Valor Añadido (\texttt{TechSupport}, \texttt{OnlineSecurity})}
+\textit{Hallazgo:} La ausencia de soporte técnico y seguridad online es un fuerte predictor de fuga (Importancia combinada: $\approx$ 0.17).
+
+\textbf{Hipótesis de Negocio:}
+``Los clientes que consumen más servicios están más `enganchados' (mayor coste de cambio). Si aumentamos la penetración de estos servicios secundarios en un 15\% mediante \textit{cross-selling}, se espera un incremento directo en la retención y en el Valor de Vida del Cliente (CLTV).''
+
+\textbf{Acción Propuesta:} Ofrecer un paquete ``Tranquilidad Total'' (Soporte + Seguridad) con un 50\% de descuento durante 3 meses a los clientes identificados como de alto riesgo en el Cluster 3 (Nuevos de Alto Valor).
+
+\subsubsection{Variable Crítica 3: Método de Pago (\texttt{Electronic check})}
+\textit{Hallazgo:} El pago manual mediante cheque electrónico correlaciona fuertemente con el abandono (0.129).
+
+\textbf{Hipótesis de Negocio:}
+``La fricción en el pago genera momentos de replanteamiento del servicio. Si incentivamos la domiciliación bancaria o tarjeta automática en este segmento, reduciremos el `abandono involuntario' y la fricción mensual, mejorando la tasa de retención estimada en un 2-3\%.''
+
+\subsection{Conexión con los KPIs Estratégicos}
+La implementación de este modelo predictivo impactaría directamente en los indicadores definidos al inicio del proyecto (ver Fase 1):
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lp{10cm}@{}}
+\toprule
+\textbf{KPI} & \textbf{Impacto Estimado del Modelo} \\ \midrule
+\textbf{Tasa de Retención} & \textbf{Incremento Positivo (+).} Al actuar preventivamente sobre los clientes detectados por el modelo GBC antes de que se vayan, especialmente en el segmento de \textit{Electronic check}. \\ \addlinespace
+\textbf{Coste por Retención} & \textbf{Reducción Eficiente (-).} En lugar de lanzar ofertas a toda la base de datos (caro e ineficiente), el modelo permite focalizar el presupuesto solo en el 26\% de clientes con alta probabilidad de fuga. \\ \addlinespace
+\textbf{ROI (Retorno de Inversión)} & \textbf{Maximización (+).} La segmentación del Cluster 2 (VIPs) permite proteger los ingresos más altos, mientras que el modelo evita gastar recursos en el Cluster 0 (Bajo valor), maximizando el retorno neto. \\ \bottomrule
+\end{tabular}
+\caption{Matriz de Impacto en KPIs Estratégicos}
+\label{tab:impacto_kpi_final}
+\end{table}
+
+\textbf{Conclusión de la Evaluación:}
+El modelo es técnicamente robusto y, más importante aún, \textbf{accionable}. Las variables que utiliza para predecir son factores sobre los que la empresa tiene control directo (contratos, ofertas, servicios), lo que garantiza que la inversión en este proyecto de minería de datos tiene un retorno claro a través de la retención inteligente.
+
+\newpage
+
+\section{Fase 6: Despliegue (Deployment)}
+
+La creación del modelo no es el final del proyecto. Para que el conocimiento adquirido se traduzca en una ventaja competitiva, es necesario integrar los resultados en los procesos operativos de la empresa. En esta sección se detalla la estrategia de implementación y el plan de mantenimiento.
+
+\subsection{Estrategia de Integración en Entorno Real}
+La propuesta de despliegue consiste en operacionalizar el ``Churn Score'' (probabilidad de abandono) generado por el modelo \textbf{Gradient Boosting Classifier} y la etiqueta de segmento (\textbf{Cluster}) directamente en las herramientas de gestión de la compañía.
+
+\subsubsection{Flujo de Trabajo Propuesto}
+\begin{enumerate}
+    \item \textbf{Integración en CRM:} 
+    Se propone inyectar diariamente la probabilidad de fuga calculada por el modelo en la ficha de cada cliente dentro del sistema CRM (Salesforce, Dynamics, etc.).
+    \begin{itemize}
+        \item \textit{Visualización para el Agente:} Cuando un operador de \textit{Call Center} reciba una llamada, verá una alerta visual (Semáforo Rojo) si el cliente tiene una probabilidad de fuga $> 60\%$.
+    \end{itemize}
+    
+    \item \textbf{Automatización de Marketing (Marketing Automation):}
+    Utilizando la segmentación de la Fase 4, se configurarán ``triggers'' automáticos:
+    \begin{itemize}
+        \item \textbf{Cluster 2 (VIPs en Riesgo):} Si un cliente VIP entra en zona de riesgo, el sistema generará automáticamente una tarea para que un agente senior realice una llamada de fidelización personalizada (``Llamada de cortesía'').
+        \item \textbf{Cluster 3 (Nuevos):} Se activará una secuencia de emails de \textit{onboarding} reforzando el valor de los servicios contratados para aumentar el ``coste de cambio'' psicológico.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Beneficios Esperados para el Negocio}
+La implementación de este sistema predictivo aportará los siguientes beneficios tangibles:
+
+\begin{itemize}
+    \item \textbf{Eficiencia del Gasto (ROI):} Al dejar de invertir en incentivos para clientes seguros (Baja probabilidad de Churn) o clientes de bajo valor (Cluster 0), se estima una reducción del 30\% en el desperdicio del presupuesto de retención.
+    \item \textbf{Proactividad:} La empresa pasará de intentar recuperar clientes que ya han cancelado (Win-back, con baja tasa de éxito) a retenerlos antes de que tomen la decisión (Retention, con alta tasa de éxito).
+    \item \textbf{Personalización:} Las ofertas dejarán de ser genéricas. Un cliente que se va por precio recibirá un descuento, mientras que uno que se va por servicio recibirá una mejora técnica (\textit{TechSupport}), aumentando la tasa de conversión de las ofertas.
+\end{itemize}
+
+\subsection{Plan de Seguimiento y Monitorización (Monitoring)}
+Los modelos de Machine Learning se degradan con el tiempo debido a cambios en el comportamiento del mercado (\textit{Data Drift}). Para garantizar la robustez a largo plazo, se establece el siguiente cuadro de mando de seguimiento:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}p{4cm}p{6cm}p{5cm}@{}}
+\toprule
+\textbf{Indicador de Control} & \textbf{Descripción y Objetivo} & \textbf{Acción Correctiva} \\ \midrule
+\textbf{Model Drift (Degradación de AUC)} & Monitorizar mensualmente si el AUC del modelo baja de 0.80. Si baja, significa que el modelo ya no entiende la realidad actual. & Reentrenar el modelo con los datos más recientes (últimos 6 meses). \\ \addlinespace
+\textbf{Tasa de Acierto Real vs Predicho} & Comparar cuántos clientes marcados como ``Alto Riesgo'' realmente se dieron de baja en el mes siguiente. & Ajustar el umbral de decisión (Threshold) si hay demasiados falsos positivos. \\ \addlinespace
+\textbf{Estabilidad de Clústeres} & Verificar si el tamaño de los segmentos cambia drásticamente (ej. si el Cluster de ``Nuevos'' se dispara). & Revisar campañas de captación; puede indicar un cambio en el perfil de entrada. \\ \addlinespace
+\textbf{Tasa de Conversión de Retención} & Medir el \% de clientes en riesgo que aceptan la oferta de retención. & Si es bajo, el problema no es el modelo (predicción), sino la oferta (negocio). Rediseñar incentivos. \\ \bottomrule
+\end{tabular}
+\caption{Plan de Monitorización del Modelo en Producción}
+\label{tab:monitoring_plan}
+\end{table}
+
+\section{Conclusión Final del Proyecto}
+Este proyecto ha demostrado, mediante la metodología CRISP-DM, que los datos históricos de la compañía contienen patrones latentes explotables. La combinación del análisis visual en Power BI con la potencia algorítmica de PyCaret ha permitido no solo predecir la fuga con un 84.7\% de discriminación (AUC), sino también entender sus causas raíz (contratos mensuales y métodos de pago). La implementación de las estrategias propuestas transformará la gestión de clientes de un enfoque reactivo a uno predictivo e inteligente.
+
+\end{document}
